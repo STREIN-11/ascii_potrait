@@ -49,3 +49,47 @@ body[data-theme="paper"] { background: #f2f2f2; }
   font: 13px/1.5 ui-monospace, Menlo, monospace;
 }
 #toast pre { margin-top: 8px; padding: 8px; background: #000; border-radius: 6px; white-space: pre-wrap; user-select: text; }
+
+#result-controls {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 3;
+  display: flex;
+  gap: 10px;
+}
+#result-controls[hidden] { display: none; }
+#result-controls button {
+  min-width: 96px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  background: rgba(12, 12, 12, 0.82);
+  color: #f2f2f2;
+  font: 14px/1 ui-monospace, Menlo, monospace;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+#result-controls button:hover,
+#result-controls button:focus-visible {
+  background: #f2f2f2;
+  color: #050505;
+  border-color: #f2f2f2;
+  outline: none;
+}
+body[data-theme="paper"] #result-controls button {
+  border-color: rgba(0, 0, 0, 0.7);
+  background: rgba(242, 242, 242, 0.88);
+  color: #050505;
+}
+body[data-theme="paper"] #result-controls button:hover,
+body[data-theme="paper"] #result-controls button:focus-visible {
+  background: #050505;
+  color: #f2f2f2;
+  border-color: #050505;
+}
+
+@media (max-width: 520px) {
+  #result-controls { top: 14px; right: 14px; }
+  #result-controls button { min-width: 0; padding: 9px 12px; font-size: 13px; }
+}

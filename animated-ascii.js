@@ -651,11 +651,16 @@
   }
 
   // ---------- Loading photos ----------
-  function load(src, newSettings) {
+  function load(src, newSettings, fromFile = false) {
     const img = new Image();
     img.onload = () => {
       image = img;
       if (newSettings) settings = newSettings;
+      if (fromFile && !portraitHistoryActive) {
+        history.pushState({ asciiPortrait: true }, "", "#portrait");
+        portraitHistoryActive = true;
+      }
+      setGeneratedView(true);
       startTime = performance.now();
       build();
     };
@@ -666,7 +671,58 @@
   // Nothing is uploaded anywhere: the photo is read and drawn right here on your computer.
   const welcome = document.getElementById("welcome");
   const toast = document.getElementById("toast");
+  const resultControls = document.getElementById("result-controls");
+  const backButton = document.getElementById("back-button");
+  const downloadButton = document.getElementById("download-button");
+  let portraitHistoryActive = false;
   const showToast = (html) => { toast.innerHTML = html; toast.hidden = !html; };
+
+  function setGeneratedView(isGenerated) {
+    if (resultControls) resultControls.hidden = !isGenerated;
+    if (welcome) welcome.hidden = isGenerated;
+  }
+
+  function downloadPortrait() {
+    if (!image || !cells.length) return;
+    const dpr = canvas.width / window.innerWidth;
+    const out = document.createElement("canvas");
+    out.width = Math.round(stage.w * dpr); out.height = Math.round(stage.h * dpr);
+    out.getContext("2d").drawImage(canvas, stage.x * dpr, stage.y * dpr, out.width, out.height, 0, 0, out.width, out.height);
+    const a = document.createElement("a");
+    a.download = "animated-ascii-portrait.png";
+    a.href = out.toDataURL("image/png");
+    a.click();
+  }
+
+  function resetToWelcome() {
+    image = null;
+    cells = [];
+    grid = [];
+    eyes = [];
+    portraitHistoryActive = false;
+    calib = null;
+    if (picker) picker.value = "";
+    setGeneratedView(false);
+    showToast("");
+    build();
+  }
+
+  function goBack() {
+    if (portraitHistoryActive && history.state && history.state.asciiPortrait) {
+      history.back();
+    } else {
+      resetToWelcome();
+    }
+  }
+
+  if (downloadButton) downloadButton.addEventListener("click", downloadPortrait);
+  if (backButton) backButton.addEventListener("click", goBack);
+  window.addEventListener("popstate", (event) => {
+    if (portraitHistoryActive && !event.state?.asciiPortrait) {
+      portraitHistoryActive = false;
+      resetToWelcome();
+    }
+  });
 
   function loadFile(file) {
     if (!file || !file.type.startsWith("image/")) return;
@@ -674,8 +730,7 @@
     reader.onload = () => {
       // A new photo: keep the wind/clothing defaults, but eyes and hand are unknown until set up.
       const base = window.PORTRAIT_SETTINGS || {};
-      load(reader.result, { face: base.face || { x: 0.5, y: 0.42, w: 0.18, h: 0.28 }, wind: base.wind });
-      if (welcome) welcome.hidden = true;
+      load(reader.result, { face: base.face || { x: 0.5, y: 0.42, w: 0.18, h: 0.28 }, wind: base.wind }, true);
       showToast("Photo loaded. Press <b>C</b> and click your eyes and chin to switch on blinking and eye-tracking.");
       setTimeout(() => { if (!calib) showToast(""); }, 8000);
     };
@@ -729,7 +784,7 @@
   document.addEventListener("pointerleave", () => { mouse.active = false; });
   window.addEventListener("blur", () => { mouse.active = false; });
   window.addEventListener("pointerdown", (e) => {
-    if (e.target.closest && e.target.closest("#welcome, #toast pre")) return;
+    if (e.target.closest && e.target.closest("#welcome, #toast pre, #result-controls")) return;
     if (calib && calib.done) { calib = null; showToast(""); return; }
     if (calib) { calibClick(e.clientX, e.clientY); return; }
     setMouse(e.clientX, e.clientY);
@@ -738,14 +793,7 @@
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
     if (k === "t") { theme = theme === "dark" ? "paper" : "dark"; localStorage.setItem("ascii-theme", theme); applyTheme(); }
-    if (k === "s") {   // save the current frame
-      const dpr = canvas.width / window.innerWidth;
-      const out = document.createElement("canvas");
-      out.width = Math.round(stage.w * dpr); out.height = Math.round(stage.h * dpr);
-      out.getContext("2d").drawImage(canvas, stage.x * dpr, stage.y * dpr, out.width, out.height, 0, 0, out.width, out.height);
-      const a = document.createElement("a");
-      a.download = "animated-ascii-portrait.png"; a.href = out.toDataURL("image/png"); a.click();
-    }
+    if (k === "s") downloadPortrait();
     if (k === "r") startTime = performance.now();
     if (k === "d") debug = !debug;
     if (k === "c") startCalib();
